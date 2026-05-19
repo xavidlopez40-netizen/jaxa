@@ -103,7 +103,7 @@ if "total" not in st.session_state:
 if "pasillo_actual" not in st.session_state:
     st.session_state.pasillo_actual = "Limpieza"
 
-# ================= SALDO =================
+# ================= OBTENER SALDO =================
 cursor.execute("""
 SELECT saldo
 FROM clientes
@@ -122,24 +122,20 @@ st.subheader(
 # ================= RECARGAR SALDO =================
 with st.expander("💰 Recargar saldo"):
 
-    st.write(
-        "Seleccione una cantidad rápida "
-        "o escriba una personalizada"
-    )
+    st.write("Seleccione una cantidad")
 
     colr1,colr2,colr3 = st.columns(3)
+
+    recarga = 0.0
 
     if colr1.button("$100"):
         recarga = 100.0
 
-    elif colr2.button("$300"):
+    if colr2.button("$300"):
         recarga = 300.0
 
-    elif colr3.button("$500"):
+    if colr3.button("$500"):
         recarga = 500.0
-
-    else:
-        recarga = 0.0
 
     recarga_personalizada = st.number_input(
         "Cantidad personalizada",
@@ -159,14 +155,13 @@ with st.expander("💰 Recargar saldo"):
         if recarga <= 0:
 
             st.warning(
-                "Ingrese una cantidad válida."
+                "Ingrese una cantidad válida"
             )
 
         else:
 
             nuevo_saldo = (
-                saldo_disponible
-                + recarga
+                saldo_disponible + recarga
             )
 
             cursor.execute("""
@@ -177,7 +172,7 @@ with st.expander("💰 Recargar saldo"):
             conn.commit()
 
             st.success(
-                f"✅ Saldo actualizado: "
+                f"✅ Nuevo saldo: "
                 f"${nuevo_saldo:.2f}"
             )
 
@@ -190,9 +185,10 @@ with st.expander(
     "📱 Compartir App (Código QR)"
 ):
 
-    url_publica = (
-        "https://co47teccomksdslfig3vbo.streamlit.app/"
-    )
+    texto_qr = """
+SUPERMERCADO JAX
+Aplicación desarrollada en Streamlit
+"""
 
     qr = qrcode.QRCode(
         version=1,
@@ -200,7 +196,7 @@ with st.expander(
         border=4
     )
 
-    qr.add_data(url_publica)
+    qr.add_data(texto_qr)
 
     qr.make(fit=True)
 
@@ -217,7 +213,7 @@ with st.expander(
 
     st.image(
         byte_im,
-        caption="Escanea el QR",
+        caption="Código QR generado",
         width=230
     )
 
@@ -327,7 +323,7 @@ with col2:
                 ):
 
                     st.error(
-                        "Saldo insuficiente."
+                        "Saldo insuficiente"
                     )
 
                 else:
@@ -370,7 +366,7 @@ with col2:
                     st.session_state.total += subtotal
 
                     st.success(
-                        f"{producto_nombre} agregado."
+                        f"{producto_nombre} agregado"
                     )
 
                     st.rerun()
@@ -383,7 +379,7 @@ with col3:
     if not st.session_state.carrito:
 
         st.caption(
-            "El carrito está vacío."
+            "El carrito está vacío"
         )
 
     else:
@@ -447,55 +443,55 @@ with col3:
         f"${st.session_state.total:.2f}"
     )
 
-    # ================= PAGAR =================
-    if st.button(
-        "PAGAR",
-        use_container_width=True,
-        type="secondary"
-    ):
+# ================= PAGAR =================
+if st.button(
+    "PAGAR",
+    use_container_width=True,
+    type="secondary"
+):
 
-        if st.session_state.total <= 0:
+    if st.session_state.total <= 0:
 
-            st.warning(
-                "No hay productos."
-            )
+        st.warning(
+            "No hay productos"
+        )
 
-        else:
+    else:
 
-            nuevo_saldo = (
-                saldo_disponible
-                - st.session_state.total
-            )
+        nuevo_saldo = (
+            saldo_disponible
+            - st.session_state.total
+        )
 
-            cursor.execute("""
-            UPDATE clientes
-            SET saldo = ?
-            """, (nuevo_saldo,))
+        cursor.execute("""
+        UPDATE clientes
+        SET saldo = ?
+        """, (nuevo_saldo,))
 
-            conn.commit()
+        conn.commit()
 
-            total_pagado = (
-                st.session_state.total
-            )
+        total_pagado = (
+            st.session_state.total
+        )
 
-            st.session_state.carrito.clear()
+        st.session_state.carrito.clear()
 
-            st.session_state.total = 0.0
+        st.session_state.total = 0.0
 
-            st.balloons()
+        st.balloons()
 
-            st.success(
-                f"✅ Pago realizado.\n"
-                f"Saldo restante: "
-                f"${nuevo_saldo:.2f}"
-            )
+        st.success(
+            f"✅ Pago realizado\n"
+            f"Saldo restante: "
+            f"${nuevo_saldo:.2f}"
+        )
 
-            st.download_button(
-                "Descargar Ticket",
-                data=(
-                    f"SUPERMERCADO JAX\n\n"
-                    f"TOTAL PAGADO: "
-                    f"${total_pagado:.2f}"
-                ),
-                file_name="ticket.txt"
-            )
+        st.download_button(
+            "Descargar Ticket",
+            data=(
+                f"SUPERMERCADO JAX\n\n"
+                f"TOTAL PAGADO: "
+                f"${total_pagado:.2f}"
+            ),
+            file_name="ticket.txt"
+        )
